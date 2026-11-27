@@ -1,68 +1,415 @@
-<!doctype html>
-<html lang="fr">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Isoloir</title>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Isoloir 2027</title>
+<meta name="claude:viewport-fit-sides" content="cover">
 <style>
-  :root{--bleu:#1f3a93;--blanc:#fff;--rouge:#c0392b;--fond:#f4f1ea}
-  *{box-sizing:border-box}
-  body{margin:0;font-family:system-ui,sans-serif;background:var(--fond);color:#222;min-height:100vh;display:flex;flex-direction:column;align-items:center}
-  header{width:100%;height:10px;background:linear-gradient(90deg,var(--bleu) 33%,var(--blanc) 33% 66%,var(--rouge) 66%)}
-  main{max-width:560px;width:100%;padding:24px 16px}
-  h1{margin:.2em 0}
-  .rideau{background:#fff;border:2px solid var(--bleu);border-radius:12px;padding:20px;box-shadow:0 4px 14px #0002}
-  .choix{display:grid;gap:10px;margin:16px 0}
-  .choix button{padding:14px;font-size:1.05rem;border:2px solid var(--bleu);background:#fff;border-radius:8px;cursor:pointer;text-align:left}
-  .choix button:hover,.choix button.sel{background:var(--bleu);color:#fff}
-  #valider{width:100%;padding:14px;font-size:1.1rem;border:0;border-radius:8px;background:var(--rouge);color:#fff;cursor:pointer}
-  #valider:disabled{opacity:.4;cursor:not-allowed}
-  #urne{margin-top:16px}
-  .barre{display:flex;align-items:center;gap:8px;margin:6px 0}
-  .barre span.b{height:18px;background:var(--bleu);border-radius:4px;transition:width .3s}
-  .hidden{display:none}
-  button.lien{background:none;border:0;color:var(--bleu);text-decoration:underline;cursor:pointer;margin-top:12px}
-</style>
-</head>
-<body>
-<header></header>
-<main>
-  <h1>🗳️ Isoloir</h1>
-  <p>Entrez dans l'isoloir, choisissez en secret, puis glissez votre bulletin dans l'urne.</p>
-  <section class="rideau" id="isoloir">
-    <h2>Quel est votre fruit préféré ?</h2>
-    <div class="choix" id="choix"></div>
-    <button id="valider" disabled>Mettre dans l'urne</button>
-  </section>
-  <section class="rideau hidden" id="urne">
-    <h2>A voté !</h2>
-    <div id="resultats"></div>
-    <button class="lien" id="recommencer">Retourner à l'isoloir</button>
-    <button class="lien" id="raz">Vider l'urne</button>
-  </section>
-</main>
-<script>
-const options=["Pomme","Poire","Fraise","Cerise"];
-const KEY="isoloir-urne";
-let choix=null;
-const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return{}}};
-const save=v=>{try{localStorage.setItem(KEY,JSON.stringify(v))}catch(e){}};
-const $=id=>document.getElementById(id);
-options.forEach(o=>{
-  const b=document.createElement("button");b.textContent=o;
-  b.onclick=()=>{choix=o;[...$("choix").children].forEach(x=>x.classList.toggle("sel",x===b));$("valider").disabled=false};
-  $("choix").appendChild(b);
-});
-function afficher(){
-  const v=load(),total=options.reduce((s,o)=>s+(v[o]||0),0);
-  $("resultats").innerHTML=options.map(o=>{
-    const n=v[o]||0,p=total?Math.round(n/total*100):0;
-    return `<div class="barre"><strong style="width:70px">${o}</strong><span class="b" style="width:${p*2}px"></span>${n} (${p}%)</div>`}).join("");
-  $("isoloir").classList.add("hidden");$("urne").classList.remove("hidden");
+/* Layout: écran unique plein cadre, pile de cartes au centre, trois boutons en bas; résultats en liste défilante. */
+:root{
+  --bg:#ECEBF6;
+  --surface:#FFFFFF;
+  --ink:#16152E;
+  --muted:#65637F;
+  --line:#D8D6EA;
+  --yes:#0B8A5F;
+  --no:#D93C4A;
+  --skip:#5B4FE0;
+  --tint-l:86%;
+  --tint-s:85%;
+  --shadow:0 18px 40px -18px rgba(40,30,110,.35),0 2px 6px rgba(40,30,110,.08);
+  --f-display:"Bricolage Grotesque","Avenir Next","Segoe UI",system-ui,sans-serif;
+  --f-body:"Instrument Sans","Segoe UI",system-ui,sans-serif;
+  --f-mono:"DM Mono",ui-monospace,Consolas,monospace;
 }
-$("valider").onclick=()=>{const v=load();v[choix]=(v[choix]||0)+1;save(v);afficher()};
-$("recommencer").onclick=()=>{choix=null;$("valider").disabled=true;[...$("choix").children].forEach(x=>x.classList.remove("sel"));$("urne").classList.add("hidden");$("isoloir").classList.remove("hidden")};
-$("raz").onclick=()=>{save({});afficher()};
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0E0D1B;--surface:#1A1930;--ink:#F1F0FF;--muted:#A19FBE;--line:#2D2B49;
+    --yes:#35D39B;--no:#FF7080;--skip:#A9A0FF;--tint-l:26%;--tint-s:55%;
+    --shadow:0 18px 40px -18px rgba(0,0,0,.7),0 2px 6px rgba(0,0,0,.4);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0E0D1B;--surface:#1A1930;--ink:#F1F0FF;--muted:#A19FBE;--line:#2D2B49;
+  --yes:#35D39B;--no:#FF7080;--skip:#A9A0FF;--tint-l:26%;--tint-s:55%;
+  --shadow:0 18px 40px -18px rgba(0,0,0,.7),0 2px 6px rgba(0,0,0,.4);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.45;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-block:0;overflow:hidden;
+  -webkit-font-smoothing:antialiased;
+}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--skip);outline-offset:3px}
+.app{height:100%;max-width:520px;margin:0 auto;display:flex;flex-direction:column;position:relative}
+.screen{flex:1;min-height:0;display:flex;flex-direction:column}
+.screen[hidden]{display:none!important}
+
+/* header */
+.top{display:flex;align-items:center;gap:12px;padding:14px 0 10px}
+.brand{font-family:var(--f-display);font-weight:800;font-size:18px;letter-spacing:-.02em;display:flex;align-items:center;gap:8px}
+.brand i{width:12px;height:12px;border-radius:50%;background:conic-gradient(var(--skip),var(--yes),var(--no),var(--skip));display:inline-block}
+.count{margin-left:auto;font-family:var(--f-mono);font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.bar{height:4px;background:var(--line);border-radius:4px;overflow:hidden;margin-bottom:6px}
+.bar b{display:block;height:100%;width:0;background:var(--ink);border-radius:4px;transition:width .35s ease}
+
+/* intro */
+.intro{justify-content:center;gap:26px;padding:20px 0 28px}
+.intro h1{font-family:var(--f-display);font-weight:800;font-size:clamp(46px,14vw,68px);line-height:.95;letter-spacing:-.035em;margin:0;text-wrap:balance}
+.intro h1 span{display:block;color:var(--skip)}
+.intro p{margin:0;color:var(--muted);max-width:40ch}
+.legend{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+.legend li{display:flex;align-items:center;gap:14px;background:var(--surface);border-radius:16px;padding:12px 16px;box-shadow:var(--shadow);font-weight:600}
+.legend .g{font-family:var(--f-mono);font-size:20px;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none;color:#fff}
+.g.y{background:var(--yes)}.g.n{background:var(--no)}.g.s{background:var(--skip)}
+.legend small{display:block;font-weight:400;color:var(--muted);font-size:13px}
+.cta{border:0;background:var(--ink);color:var(--bg);font-family:var(--f-display);font-weight:700;font-size:18px;padding:16px 24px;border-radius:999px;align-self:flex-start;transition:transform .15s}
+.cta:active{transform:scale(.97)}
+.ctas{display:flex;flex-wrap:wrap;gap:10px}
+.ctas .cta{border-radius:22px;padding:12px 22px;text-align:left}
+.cta small{display:block;font-family:var(--f-body);font-weight:400;font-size:12px;opacity:.7}
+.fine{font-size:12.5px;color:var(--muted)}
+
+/* deck */
+.stage{flex:1;min-height:0;position:relative;padding:8px 0 4px;display:flex;justify-content:center}
+.deck{position:relative;width:100%;max-width:420px;height:100%;max-height:560px;margin:auto 0}
+.card{
+  position:absolute;inset:0;background:var(--surface);border-radius:28px;box-shadow:var(--shadow);
+  padding:22px 22px 24px;display:flex;flex-direction:column;gap:14px;overflow:hidden;
+  background-image:radial-gradient(120% 70% at 100% 0%,hsl(var(--h) var(--tint-s) var(--tint-l)),transparent 65%);
+  user-select:none;-webkit-user-select:none;touch-action:none;will-change:transform;
+}
+.card.under{pointer-events:none}
+.card.top{cursor:grab}
+.card.top:active{cursor:grabbing}
+.meta{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.tag{font-family:var(--f-mono);font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;background:var(--surface);border:1px solid var(--line);padding:5px 10px;border-radius:999px}
+.num{font-family:var(--f-mono);font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.q{font-family:var(--f-display);font-weight:700;font-size:clamp(25px,7vw,33px);line-height:1.12;letter-spacing:-.025em;margin:auto 0 0;text-wrap:balance}
+.ctx{margin:0;color:var(--muted);font-size:14.5px;min-height:3em}
+.stamp{
+  position:absolute;font-family:var(--f-display);font-weight:800;font-size:26px;letter-spacing:.04em;text-transform:uppercase;
+  padding:6px 14px;border:4px solid currentColor;border-radius:12px;opacity:0;pointer-events:none;background:var(--surface);
+}
+.stamp.y{color:var(--yes);top:70px;left:20px;transform:rotate(-12deg)}
+.stamp.n{color:var(--no);top:70px;right:20px;transform:rotate(12deg)}
+.stamp.s{color:var(--skip);top:64px;left:50%;margin-left:-70px;width:140px;text-align:center;font-size:21px}
+
+/* controls */
+.controls{display:flex;align-items:center;justify-content:center;gap:16px;padding:12px 0 calc(16px + env(safe-area-inset-bottom,0px))}
+.rb{width:64px;height:64px;border-radius:50%;border:0;background:var(--surface);box-shadow:var(--shadow);display:grid;place-items:center;transition:transform .15s}
+.rb:active{transform:scale(.92)}
+.rb svg{width:28px;height:28px;stroke-width:3;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
+.rb.n{color:var(--no)}.rb.y{color:var(--yes)}.rb.s{color:var(--skip);width:54px;height:54px}
+.rb.u{width:44px;height:44px;color:var(--muted)}
+.rb.u svg{width:20px;height:20px}
+.rb:disabled{opacity:.35}
+.hint{text-align:center;font-family:var(--f-mono);font-size:11px;color:var(--muted);letter-spacing:.04em;padding-bottom:2px}
+
+/* results */
+.results{overflow-y:auto;overflow-x:hidden;padding:18px 0 40px;gap:18px;-webkit-overflow-scrolling:touch}
+.reveal{background:var(--ink);color:var(--bg);border-radius:28px;padding:26px 22px;display:flex;flex-direction:column;gap:6px;box-shadow:var(--shadow)}
+.reveal .eyebrow{font-family:var(--f-mono);font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;opacity:.7}
+.reveal .big{font-family:var(--f-display);font-weight:800;font-size:clamp(66px,22vw,104px);line-height:.9;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
+.reveal .big sup{font-size:.4em;vertical-align:top;letter-spacing:0;margin-left:2px}
+.reveal h2{font-family:var(--f-display);font-weight:700;font-size:28px;line-height:1.1;margin:8px 0 0;letter-spacing:-.02em}
+.reveal p{margin:0;opacity:.75;font-size:14.5px}
+.sec{font-family:var(--f-mono);font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:6px 0 -6px}
+.list{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+.c{background:var(--surface);border-radius:20px;box-shadow:var(--shadow);overflow:hidden}
+.c summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:auto 1fr auto;gap:4px 12px;align-items:center;padding:14px 16px}
+.c summary::-webkit-details-marker{display:none}
+.rank{font-family:var(--f-mono);font-size:12px;color:var(--muted);width:20px}
+.who{min-width:0}
+.who b{font-family:var(--f-display);font-weight:700;font-size:17px;display:block;letter-spacing:-.01em}
+.who span{font-size:13px;color:var(--muted)}
+.who i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:var(--dot)}
+.pc{font-family:var(--f-display);font-weight:800;font-size:22px;font-variant-numeric:tabular-nums}
+.meter{grid-column:2 / 4;height:8px;background:var(--line);border-radius:8px;overflow:hidden}
+.meter b{display:block;height:100%;width:0;background:var(--dot);border-radius:8px;transition:width .9s cubic-bezier(.2,.8,.2,1)}
+.det{border-top:1px solid var(--line);padding:6px 16px 14px;display:grid;gap:2px}
+.row{display:grid;grid-template-columns:22px 1fr;gap:10px;font-size:13.5px;padding:7px 0;border-bottom:1px dashed var(--line)}
+.row:last-child{border:0}
+.row em{font-style:normal;font-family:var(--f-mono);font-weight:700}
+.ok{color:var(--yes)}.ko{color:var(--no)}.mid{color:var(--muted)}
+.sub{color:var(--muted);font-size:12px;display:block}
+.again{align-self:flex-start;border:1.5px solid var(--ink);background:transparent;font-family:var(--f-display);font-weight:700;padding:12px 20px;border-radius:999px}
+@media (max-height:640px){.q{font-size:23px}.rb{width:54px;height:54px}.ctx{display:none}}
+@media (prefers-reduced-motion:reduce){*{transition-duration:.01ms!important}}
+</style>
+
+<div class="app">
+
+  <section class="screen intro" id="intro">
+    <div class="brand"><i></i>Isoloir 2027</div>
+    <h1>Quel candidat<span>vous ressemble&nbsp;?</span></h1>
+    <p>Des propositions, sans noms ni étiquettes. Vous répondez d'un geste, les candidats se révèlent à la fin.</p>
+    <ul class="legend">
+      <li><span class="g y">→</span><div>Glissez à droite<small>Je suis d'accord</small></div></li>
+      <li><span class="g n">←</span><div>Glissez à gauche<small>Je suis contre</small></div></li>
+      <li><span class="g s">↑</span><div>Glissez vers le haut<small>Sans opinion</small></div></li>
+    </ul>
+    <div class="ctas">
+      <button class="cta" data-n="20" type="button">Rapide<small>20 questions</small></button>
+      <button class="cta" data-n="40" type="button">Standard<small>40 questions</small></button>
+      <button class="cta" data-n="999" type="button">Complet<small id="allN">toutes</small></button>
+    </div>
+    <p class="fine">Outil indicatif, sans lien avec un parti. Les positions des candidats sont résumées à partir de leurs programmes et déclarations publics. La liste des candidats à 2027 n'est pas arrêtée.</p>
+  </section>
+
+  <section class="screen" id="play" hidden>
+    <div class="top"><div class="brand"><i></i>Isoloir 2027</div><div class="count" id="count">1 / 30</div></div>
+    <div class="bar"><b id="prog"></b></div>
+    <div class="stage"><div class="deck" id="deck" aria-live="polite"></div></div>
+    <div class="controls">
+      <button class="rb u" id="undo" type="button" aria-label="Revenir en arrière"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+      <button class="rb n" id="bn" type="button" aria-label="Contre"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      <button class="rb s" id="bs" type="button" aria-label="Sans opinion"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+      <button class="rb y" id="by" type="button" aria-label="D'accord"><svg viewBox="0 0 24 24"><path d="M4 12.5 9.5 18 20 6.5"/></svg></button>
+    </div>
+    <div class="hint">← CONTRE · ↑ SANS AVIS · D'ACCORD →</div>
+  </section>
+
+  <section class="screen results" id="res" hidden></section>
+</div>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=DM+Mono:wght@400;500&family=Instrument+Sans:wght@400;600&display=swap">
+
+<script>
+/* Ordre des positions : Bardella, Philippe, Retailleau, Mélenchon, Glucksmann, Tondelier, Roussel, Zemmour, Ruffin
+   1 = pour la proposition, -1 = contre, 0 = position nuancée ou non tranchée */
+const CANDS=[
+  {n:"Jordan Bardella",p:"Rassemblement national",c:"#2B4FC4"},
+  {n:"Édouard Philippe",p:"Horizons",c:"#13A4B8"},
+  {n:"Bruno Retailleau",p:"Les Républicains",c:"#1E5FA8"},
+  {n:"Jean-Luc Mélenchon",p:"La France insoumise",c:"#D8322F"},
+  {n:"Raphaël Glucksmann",p:"Place publique",c:"#E0529C"},
+  {n:"Marine Tondelier",p:"Les Écologistes",c:"#2FA84F"},
+  {n:"Fabien Roussel",p:"Parti communiste français",c:"#B3202A"},
+  {n:"Éric Zemmour",p:"Reconquête",c:"#3A2E7A"},
+  {n:"François Ruffin",p:"Picardie debout",c:"#E08A1E"}
+];
+const T={eco:["Économie",262],soc:["Social",330],san:["Santé",170],imm:["Immigration",22],lai:["Laïcité",285],sec:["Sécurité",205],eco2:["Écologie",140],ins:["Institutions",250],eur:["Europe",225],mon:["Défense et monde",190],int:["International",205],det:["Dette",22],log:["Immobilier",150],nat:["Natalité",335],fin:["Finance",48],tec:["Numérique & IA",238],ind:["Industrie",70],pa:["Pouvoir d'achat",8],edu:["Éducation",175],agr:["Agriculture",100]};
+const Q=[
+ ["eco","Ramener l'âge légal de départ à la retraite à 60 ans.","La réforme de 2023 prévoit de le porter progressivement à 64 ans.",[0,-1,-1,1,0,0,1,-1,0]],
+ ["eco","Instaurer un impôt minimum de 2 % sur les patrimoines de plus de 100 millions d'euros.","C'est le principe de la « taxe Zucman ».",[-1,-1,-1,1,1,1,1,-1,1]],
+ ["eco","Réduire le nombre de fonctionnaires pour baisser la dépense publique.","",[0,1,1,-1,-1,-1,-1,1,-1]],
+ ["eco","Augmenter nettement le Smic, vers 1 600 € net par mois.","",[0,-1,-1,1,0,1,1,-1,1]],
+ ["eco","Baisser les impôts de production et alléger les charges des entreprises.","",[1,1,1,-1,0,-1,-1,1,-1]],
+ ["eco","Alléger fortement les droits de succession.","",[1,0,1,-1,-1,-1,-1,1,-1]],
+ ["eco","Remettre les autoroutes et les grands groupes d'énergie sous contrôle public.","",[0,-1,-1,1,0,0,1,-1,1]],
+ ["soc","Réserver certaines aides sociales aux Français : la préférence nationale.","",[1,-1,1,-1,-1,-1,-1,1,-1]],
+ ["soc","Conditionner le RSA à une activité obligatoire.","",[1,1,1,-1,0,-1,-1,1,0]],
+ ["soc","Passer à la semaine de 32 heures, sans baisse de salaire.","",[-1,-1,-1,1,0,1,1,-1,0]],
+ ["san","Limiter l'installation des médecins dans les zones déjà bien dotées.","",[-1,0,-1,1,1,1,1,-1,1]],
+ ["san","Légaliser l'aide active à mourir.","",[0,1,-1,1,1,1,1,-1,1]],
+ ["imm","Supprimer le droit du sol : naître en France ne donnerait plus accès automatiquement à la nationalité.","",[1,-1,1,-1,-1,-1,-1,1,-1]],
+ ["imm","Fixer chaque année des quotas d'immigration, votés par le Parlement ou par référendum.","",[1,0,1,-1,-1,-1,-1,1,0]],
+ ["imm","Dénoncer l'accord franco-algérien de 1968.","Il donne un régime particulier aux Algériens pour la circulation, le séjour et l'emploi.",[1,1,1,-1,-1,-1,-1,1,-1]],
+ ["lai","Interdire le port du voile dans tout l'espace public.","",[1,-1,1,-1,-1,-1,-1,1,-1]],
+ ["sec","Construire des milliers de places de prison supplémentaires.","",[1,1,1,-1,0,-1,-1,1,0]],
+ ["sec","Durcir la réponse pénale contre les mineurs délinquants, avec des peines planchers.","",[1,1,1,-1,0,-1,-1,1,0]],
+ ["sec","Rétablir un service militaire obligatoire.","",[0,0,1,-1,-1,-1,-1,1,0]],
+ ["sec","Légaliser le cannabis.","",[-1,-1,-1,1,0,1,0,-1,0]],
+ ["eco2","Construire de nouveaux réacteurs nucléaires.","",[1,1,1,0,1,-1,1,1,1]],
+ ["eco2","Arrêter le développement de l'éolien.","",[1,-1,1,-1,-1,-1,0,1,0]],
+ ["eco2","Supprimer les zones à faibles émissions (ZFE) dans les villes.","",[1,0,1,-1,0,-1,0,1,0]],
+ ["eco2","Maintenir l'interdiction de vendre des voitures thermiques neuves en 2035.","",[-1,0,-1,1,1,1,0,-1,0]],
+ ["ins","Remplacer la Ve République par une VIe République, avec une assemblée constituante.","",[-1,-1,-1,1,0,1,1,-1,1]],
+ ["ins","Élire une partie des députés à la proportionnelle.","",[1,1,0,1,1,1,1,0,1]],
+ ["ins","Permettre aux citoyens de déclencher un référendum : le RIC.","",[1,0,0,1,0,1,1,1,1]],
+ ["eur","Faire primer les lois françaises sur le droit européen.","",[1,-1,1,1,-1,-1,0,1,0]],
+ ["eur","Aller vers plus d'intégration européenne : défense commune, dette commune.","",[-1,1,-1,-1,1,1,-1,-1,0]],
+ ["mon","Porter l'effort de défense au-delà de 3 % du PIB.","Il est aujourd'hui d'environ 2 %.",[0,1,1,-1,1,0,0,1,0]],
+ ["mon","Sanctionner Israël pour la guerre à Gaza, avec des sanctions et la suspension d'accords.","",[-1,-1,-1,1,0,1,1,-1,1]],
+ ["int","Continuer à livrer des armes à l'Ukraine et maintenir les sanctions contre la Russie.","",[0,1,1,0,1,1,0,0,0]],
+ ["int","Envoyer des soldats français en Ukraine pour garantir un éventuel cessez-le-feu.","Une « force de réassurance » déployée après l'arrêt des combats.",[-1,1,0,-1,1,0,-1,-1,-1]],
+ ["int","Négocier un cessez-le-feu avec la Russie, y compris au prix de concessions territoriales de l'Ukraine.","",[0,-1,-1,0,-1,-1,0,1,0]],
+ ["int","Faire entrer l'Ukraine dans l'Union européenne.","",[-1,1,0,-1,1,1,0,-1,0]],
+ ["int","Quitter le commandement intégré de l'OTAN.","",[1,-1,-1,1,-1,-1,0,1,0]],
+ ["int","Imposer des droits de douane aux produits chinois, comme les voitures électriques, pour protéger l'industrie européenne.","",[1,1,1,1,1,0,1,1,1]],
+ ["int","Étendre la dissuasion nucléaire française à la protection d'autres pays européens.","",[-1,1,1,-1,1,-1,0,-1,0]],
+ ["det","Ramener le déficit public sous 3 % du PIB d'ici 2029, en priorité par des économies de dépenses.","Il dépasse aujourd'hui 5 % du PIB.",[0,1,1,-1,0,-1,-1,1,-1]],
+ ["det","Inscrire une règle d'or dans la Constitution pour interdire les budgets en déficit.","",[0,1,1,-1,-1,-1,-1,1,-1]],
+ ["det","Réduire le déficit surtout en taxant davantage les plus riches et les grandes entreprises, plutôt qu'en baissant les dépenses.","",[-1,-1,-1,1,1,1,1,-1,1]],
+ ["det","Demander à la Banque centrale européenne d'effacer la dette publique qu'elle détient.","",[-1,-1,-1,1,-1,0,0,-1,0]],
+ ["det","Geler temporairement les pensions de retraite et les prestations sociales pour réduire le déficit.","",[-1,1,1,-1,-1,-1,-1,0,-1]],
+ ["eur","Rétablir durablement des contrôles aux frontières nationales, quitte à suspendre Schengen.","",[1,-1,1,-1,-1,-1,0,1,0]],
+ ["eur","Ratifier l'accord de libre-échange entre l'Union européenne et le Mercosur.","",[-1,0,-1,-1,-1,-1,-1,-1,-1]],
+ ["eur","Supprimer le droit de veto des États : décider à la majorité qualifiée sur la politique étrangère de l'UE.","",[-1,1,-1,-1,1,1,-1,-1,0]],
+ ["log","Encadrer les loyers dans toutes les zones tendues.","",[-1,-1,-1,1,1,1,1,-1,1]],
+ ["log","Maintenir l'obligation pour les communes d'avoir 25 % de logements sociaux.","C'est la loi SRU.",[-1,0,-1,1,1,1,1,-1,1]],
+ ["log","Attribuer en priorité les logements sociaux aux Français.","",[1,-1,1,-1,-1,-1,-1,1,-1]],
+ ["log","Assouplir l'interdiction de louer les logements mal isolés (classés F et G au DPE).","",[1,0,1,-1,-1,-1,0,1,0]],
+ ["log","Supprimer l'impôt sur la fortune immobilière (IFI).","",[1,0,1,-1,-1,-1,-1,1,-1]],
+ ["log","Exonérer de frais de notaire les primo-accédants.","",[1,0,0,0,0,0,0,1,0]],
+ ["nat","Mener une politique nataliste active : relever fortement les allocations familiales pour relancer la natalité.","Le nombre de naissances recule depuis plusieurs années.",[1,0,1,0,0,0,0,1,0]],
+ ["nat","Accorder des avantages fiscaux marqués aux familles nombreuses.","",[1,0,1,-1,-1,-1,0,1,0]],
+ ["nat","Garantir une place en crèche à chaque enfant grâce à un service public de la petite enfance.","",[0,1,0,1,1,1,1,0,1]],
+ ["nat","Créer un congé de naissance de six mois, mieux indemnisé, pour chaque parent.","",[0,1,0,1,1,1,1,0,1]],
+ ["nat","Ouvrir davantage l'immigration de travail pour compenser le vieillissement de la population.","",[-1,0,-1,0,1,1,0,-1,0]],
+ ["fin","Supprimer la « flat tax » de 30 % sur les revenus du capital, pour les imposer comme les salaires.","",[-1,-1,-1,1,1,1,1,-1,1]],
+ ["fin","Augmenter fortement la taxe sur les transactions financières.","",[0,-1,-1,1,1,1,1,-1,1]],
+ ["fin","Créer un pôle bancaire public, voire nationaliser les grandes banques.","",[-1,-1,-1,1,0,0,1,-1,1]],
+ ["fin","Orienter l'épargne des Français vers le financement des entreprises et de la dette de l'État.","",[0,1,1,-1,0,0,-1,1,-1]],
+ ["fin","Taxer les superprofits des grandes entreprises (banques, énergie, transport).","",[0,-1,-1,1,1,1,1,-1,1]],
+ ["tec","Alléger la régulation européenne de l'intelligence artificielle pour ne pas freiner l'innovation.","",[1,1,1,-1,-1,-1,0,1,0]],
+ ["tec","Taxer les robots et l'IA qui remplacent des emplois, pour financer la protection sociale.","",[-1,-1,-1,1,0,1,1,-1,1]],
+ ["tec","Interdire les réseaux sociaux aux moins de 15 ans.","",[1,1,1,0,1,0,1,1,1]],
+ ["tec","Taxer plus lourdement les géants américains du numérique.","",[0,0,0,1,1,1,1,0,1]],
+ ["tec","Autoriser la reconnaissance faciale dans l'espace public pour la sécurité.","",[1,0,1,-1,-1,-1,-1,1,-1]],
+ ["ind","Nationaliser temporairement les sites industriels stratégiques menacés de fermeture.","",[0,-1,-1,1,0,0,1,0,1]],
+ ["ind","Réserver une part des marchés publics aux entreprises françaises.","",[1,-1,0,1,0,0,1,1,1]],
+ ["ind","Sortir du marché européen de l'électricité pour retrouver des prix de l'énergie français.","",[1,0,1,1,-1,-1,1,1,1]],
+ ["ind","Assouplir l'objectif « zéro artificialisation nette » pour faciliter l'implantation d'usines et de logements.","",[1,1,1,-1,-1,-1,0,1,0]],
+ ["ind","Imposer des contreparties (emplois, maintien des sites) à toutes les aides publiques versées aux entreprises.","",[0,0,-1,1,1,1,1,0,1]],
+ ["pa","Baisser la TVA sur l'énergie et les produits de première nécessité.","",[1,0,0,1,0,0,1,1,1]],
+ ["pa","Bloquer par la loi les prix des produits de première nécessité.","",[0,-1,-1,1,0,1,1,-1,1]],
+ ["pa","Indexer les salaires sur l'inflation.","",[-1,-1,-1,1,0,1,1,-1,1]],
+ ["pa","Exonérer d'impôt et de cotisations les heures supplémentaires.","",[1,1,1,-1,0,-1,0,1,0]],
+ ["pa","Baisser les taxes sur les carburants.","",[1,0,1,-1,-1,-1,1,1,0]],
+ ["edu","Rendre l'uniforme obligatoire à l'école.","",[1,0,1,-1,-1,-1,0,1,0]],
+ ["edu","Cesser de financer avec de l'argent public l'enseignement privé sous contrat.","",[-1,-1,-1,1,0,0,1,-1,0]],
+ ["agr","Autoriser à nouveau certains pesticides interdits, comme l'acétamipride, à la demande des agriculteurs.","",[1,0,1,-1,-1,-1,0,1,-1]],
+ ["ins","Privatiser l'audiovisuel public.","",[1,-1,0,-1,-1,-1,-1,1,-1]]
+];
+
+const $=s=>document.querySelector(s);
+const deck=$("#deck"),intro=$("#intro"),play=$("#play"),res=$("#res");
+let order=[],idx=0,answers=[],busy=false;
+
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+let size=40;
+function start(n){if(typeof n==="number")size=n;
+  order=shuffle(Q.map((_,i)=>i)).slice(0,size);idx=0;answers=[];busy=false;
+  intro.hidden=true;res.hidden=true;play.hidden=false;render();
+}
+function cardEl(qi,pos){
+  const q=Q[qi],t=T[q[0]];
+  const el=document.createElement("div");
+  el.className="card "+(pos===0?"top":"under");
+  el.style.setProperty("--h",t[1]);
+  if(pos>0){el.style.transform=`translateY(${pos*10}px) scale(${1-pos*.04})`;el.style.opacity=pos>1?.6:1;el.style.zIndex=10-pos}
+  else el.style.zIndex=10;
+  el.innerHTML=`<div class="meta"><span class="tag">${t[0]}</span><span class="num">${String(idx+1).padStart(2,"0")}/${order.length}</span></div>
+    <h2 class="q">${q[1]}</h2><p class="ctx">${q[2]||""}</p>
+    <span class="stamp y">D'accord</span><span class="stamp n">Contre</span><span class="stamp s">Sans avis</span>`;
+  return el;
+}
+function render(){
+  if(idx>=order.length){return showResults()}
+  deck.innerHTML="";
+  for(let p=Math.min(2,order.length-idx-1);p>=0;p--)deck.appendChild(cardEl(order[idx+p],p));
+  $("#count").textContent=`${idx+1} / ${order.length}`;
+  $("#prog").style.width=(idx/order.length*100)+"%";
+  $("#undo").disabled=answers.length===0;
+  drag(deck.lastElementChild);
+}
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+function stamps(el,dx,dy){
+  const up=dy<0&&Math.abs(dy)>Math.abs(dx);
+  el.querySelector(".y").style.opacity=up?0:clamp(dx/110);
+  el.querySelector(".n").style.opacity=up?0:clamp(-dx/110);
+  el.querySelector(".s").style.opacity=up?clamp(-dy/110):0;
+}
+function drag(el){
+  let sx=0,sy=0,dx=0,dy=0,on=false;
+  el.addEventListener("pointerdown",e=>{if(busy)return;on=true;sx=e.clientX;sy=e.clientY;el.setPointerCapture(e.pointerId);el.style.transition="none"});
+  el.addEventListener("pointermove",e=>{
+    if(!on)return;dx=e.clientX-sx;dy=e.clientY-sy;
+    el.style.transform=`translate(${dx}px,${dy}px) rotate(${dx/18}deg)`;stamps(el,dx,dy);
+  });
+  const end=()=>{
+    if(!on)return;on=false;
+    const up=dy<-100&&Math.abs(dy)>Math.abs(dx);
+    if(up)return answer(0);
+    if(dx>100)return answer(1);
+    if(dx<-100)return answer(-1);
+    el.style.transition="transform .3s cubic-bezier(.2,.9,.3,1.2)";el.style.transform="";stamps(el,0,0);dx=dy=0;
+  };
+  el.addEventListener("pointerup",end);el.addEventListener("pointercancel",end);
+}
+function answer(v){
+  if(busy||idx>=order.length)return;busy=true;
+  const el=deck.lastElementChild;
+  el.style.transition="transform .36s cubic-bezier(.5,0,.8,.4),opacity .36s";
+  const W=innerWidth*1.3,H=innerHeight;
+  el.querySelector(v===1?".y":v===-1?".n":".s").style.opacity=1;
+  el.style.transform=v===1?`translate(${W}px,40px) rotate(24deg)`:v===-1?`translate(${-W}px,40px) rotate(-24deg)`:`translate(0,${-H}px)`;
+  el.style.opacity=0;
+  setTimeout(()=>{answers.push({q:order[idx],v});idx++;busy=false;render()},300);
+}
+function undo(){
+  if(busy||!answers.length)return;
+  const a=answers.pop();idx--;
+  if(res.hidden===false){res.hidden=true;play.hidden=false}
+  render();
+  const el=deck.lastElementChild;
+  el.style.transition="none";el.style.transform=a.v===1?"translateX(120%)":a.v===-1?"translateX(-120%)":"translateY(-120%)";
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{el.style.transition="transform .35s cubic-bezier(.2,.9,.3,1)";el.style.transform=""}));
+}
+
+function score(ci){
+  let s=0,n=0;
+  for(const a of answers){
+    if(a.v===0)continue;n++;
+    const p=Q[a.q][3][ci];
+    s+=p===0?.5:(p*a.v>0?1:0);
+  }
+  return n?s/n:null;
+}
+function showResults(){
+  play.hidden=true;res.hidden=false;res.scrollTop=0;
+  const given=answers.filter(a=>a.v!==0).length;
+  if(!given){
+    res.innerHTML=`<div class="reveal"><span class="eyebrow">Résultat</span><h2>Pas assez de réponses</h2><p>Vous avez répondu « sans opinion » à toutes les propositions. Recommencez en prenant position sur quelques-unes.</p></div><button class="again" id="again" type="button">Recommencer</button>`;
+    $("#again").onclick=start;return;
+  }
+  const rows=CANDS.map((c,i)=>({...c,i,s:score(i)})).sort((a,b)=>b.s-a.s);
+  const top=rows[0],pc=Math.round(top.s*100);
+  const mark=(a,p)=>p===0?["≈","mid","position nuancée"]:(p*a.v>0?["✓","ok","vous êtes d'accord"]:["✗","ko","vous êtes en désaccord"]);
+  res.innerHTML=`
+    <div class="reveal" style="--dot:${top.c}">
+      <span class="eyebrow">Votre plus proche candidat</span>
+      <div class="big"><span id="bigpc">0</span><sup>%</sup></div>
+      <h2>${top.n}</h2>
+      <p>${top.p} · d'accord sur ${answers.filter(a=>a.v!==0&&Q[a.q][3][top.i]*a.v>0).length} de vos ${given} réponses</p>
+    </div>
+    <div class="sec">Classement complet</div>
+    <ul class="list">${rows.map((r,k)=>`
+      <li><details class="c" style="--dot:${r.c}" ${k===0?"open":""}>
+        <summary><span class="rank">${k+1}</span>
+          <span class="who"><b>${r.n}</b><span><i></i>${r.p}</span></span>
+          <span class="pc">${Math.round(r.s*100)}%</span>
+          <span class="meter"><b data-w="${Math.round(r.s*100)}"></b></span></summary>
+        <div class="det">${answers.filter(a=>a.v!==0).map(a=>{const m=mark(a,Q[a.q][3][r.i]);return `<div class="row"><em class="${m[1]}" title="${m[2]}">${m[0]}</em><div>${Q[a.q][1]}<span class="sub">Vous : ${a.v===1?"d'accord":"contre"}</span></div></div>`}).join("")}</div>
+      </details></li>`).join("")}</ul>
+    <p class="fine">✓ même position que vous · ✗ position opposée · ≈ position nuancée (compte pour moitié). Les réponses « sans opinion » ne sont pas comptées. Ce classement est indicatif : vérifiez les programmes officiels avant de voter.</p>
+    <button class="again" id="again" type="button">Recommencer</button>`;
+  $("#again").onclick=start;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>res.querySelectorAll(".meter b").forEach(b=>b.style.width=b.dataset.w+"%")));
+  const big=$("#bigpc"),t0=performance.now();
+  (function tick(t){const k=clamp((t-t0)/900);big.textContent=Math.round(pc*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(tick)})(t0);
+}
+
+$("#allN").textContent=Q.length+" questions";
+document.querySelectorAll(".cta").forEach(b=>b.onclick=()=>start(+b.dataset.n));
+$("#by").onclick=()=>answer(1);
+$("#bn").onclick=()=>answer(-1);
+$("#bs").onclick=()=>answer(0);
+$("#undo").onclick=undo;
+document.addEventListener("keydown",e=>{
+  if(play.hidden)return;
+  if(e.key==="ArrowRight")answer(1);
+  else if(e.key==="ArrowLeft")answer(-1);
+  else if(e.key==="ArrowUp"){e.preventDefault();answer(0)}
+  else if(e.key==="Backspace"||e.key==="ArrowDown"){e.preventDefault();undo()}
+});
 </script>
-</body>
-</html>
+
+</body></html>

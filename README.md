@@ -1,2 +1,3 @@
-# Isoloir
-Petite page de vote façon isoloir. Site : https://peralves.github.io/isoloir/
+# Isoloir 2027
+
+Outil indicatif pour comparer ses opinions aux positions des candidats. Site : https://peralves.github.io/isoloir/
