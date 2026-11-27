@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Isoloir</title>
+<style>
+  :root{--bleu:#1f3a93;--blanc:#fff;--rouge:#c0392b;--fond:#f4f1ea}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,sans-serif;background:var(--fond);color:#222;min-height:100vh;display:flex;flex-direction:column;align-items:center}
+  header{width:100%;height:10px;background:linear-gradient(90deg,var(--bleu) 33%,var(--blanc) 33% 66%,var(--rouge) 66%)}
+  main{max-width:560px;width:100%;padding:24px 16px}
+  h1{margin:.2em 0}
+  .rideau{background:#fff;border:2px solid var(--bleu);border-radius:12px;padding:20px;box-shadow:0 4px 14px #0002}
+  .choix{display:grid;gap:10px;margin:16px 0}
+  .choix button{padding:14px;font-size:1.05rem;border:2px solid var(--bleu);background:#fff;border-radius:8px;cursor:pointer;text-align:left}
+  .choix button:hover,.choix button.sel{background:var(--bleu);color:#fff}
+  #valider{width:100%;padding:14px;font-size:1.1rem;border:0;border-radius:8px;background:var(--rouge);color:#fff;cursor:pointer}
+  #valider:disabled{opacity:.4;cursor:not-allowed}
+  #urne{margin-top:16px}
+  .barre{display:flex;align-items:center;gap:8px;margin:6px 0}
+  .barre span.b{height:18px;background:var(--bleu);border-radius:4px;transition:width .3s}
+  .hidden{display:none}
+  button.lien{background:none;border:0;color:var(--bleu);text-decoration:underline;cursor:pointer;margin-top:12px}
+</style>
+</head>
+<body>
+<header></header>
+<main>
+  <h1>🗳️ Isoloir</h1>
+  <p>Entrez dans l'isoloir, choisissez en secret, puis glissez votre bulletin dans l'urne.</p>
+  <section class="rideau" id="isoloir">
+    <h2>Quel est votre fruit préféré ?</h2>
+    <div class="choix" id="choix"></div>
+    <button id="valider" disabled>Mettre dans l'urne</button>
+  </section>
+  <section class="rideau hidden" id="urne">
+    <h2>A voté !</h2>
+    <div id="resultats"></div>
+    <button class="lien" id="recommencer">Retourner à l'isoloir</button>
+    <button class="lien" id="raz">Vider l'urne</button>
+  </section>
+</main>
+<script>
+const options=["Pomme","Poire","Fraise","Cerise"];
+const KEY="isoloir-urne";
+let choix=null;
+const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return{}}};
+const save=v=>{try{localStorage.setItem(KEY,JSON.stringify(v))}catch(e){}};
+const $=id=>document.getElementById(id);
+options.forEach(o=>{
+  const b=document.createElement("button");b.textContent=o;
+  b.onclick=()=>{choix=o;[...$("choix").children].forEach(x=>x.classList.toggle("sel",x===b));$("valider").disabled=false};
+  $("choix").appendChild(b);
+});
+function afficher(){
+  const v=load(),total=options.reduce((s,o)=>s+(v[o]||0),0);
+  $("resultats").innerHTML=options.map(o=>{
+    const n=v[o]||0,p=total?Math.round(n/total*100):0;
+    return `<div class="barre"><strong style="width:70px">${o}</strong><span class="b" style="width:${p*2}px"></span>${n} (${p}%)</div>`}).join("");
+  $("isoloir").classList.add("hidden");$("urne").classList.remove("hidden");
+}
+$("valider").onclick=()=>{const v=load();v[choix]=(v[choix]||0)+1;save(v);afficher()};
+$("recommencer").onclick=()=>{choix=null;$("valider").disabled=true;[...$("choix").children].forEach(x=>x.classList.remove("sel"));$("urne").classList.add("hidden");$("isoloir").classList.remove("hidden")};
+$("raz").onclick=()=>{save({});afficher()};
+</script>
+</body>
+</html>
